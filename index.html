@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KPC Temple 3D Runner</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#1a1226;color:#fff;font-family:"Noto Sans Khmer","Khmer OS Battambang","Khmer OS",system-ui,sans-serif;touch-action:none}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;top:0;left:0;right:0;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:4;pointer-events:none}
+.chip{background:rgba(20,12,32,.78);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:2px 10px;line-height:1.25}
+.chip small{display:block;font-size:10px;color:#c9b8e6}.chip b{font-size:16px;color:#ffca28}
+.btn{pointer-events:auto;cursor:pointer;border:2px solid rgba(255,255,255,.75);background:#c45a00;color:#fff;font:inherit;font-weight:700;border-radius:12px;padding:7px 12px;font-size:14px}
+.btn:active{transform:scale(.96)}.btn.alt{background:#5a3ea6}.btn.on{background:#2e7d32}.btn.go{font-size:20px;padding:12px 26px;margin:6px 0}.btn:disabled{opacity:.45}
+#pw{position:fixed;top:62px;left:10px;z-index:4;font-size:16px;font-weight:700;text-shadow:0 2px 4px #000;pointer-events:none}
+#mf{position:fixed;z-index:3;border:3px solid #ffca28;border-radius:10px;pointer-events:none;box-shadow:0 0 10px #000}
+#mf i{position:absolute;left:6px;top:2px;font-size:11px;font-style:normal;color:#ffca28;text-shadow:0 1px 2px #000}
+#vg{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(255,0,0,.8);opacity:0}
+#toast{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);z-index:5;font-size:24px;font-weight:800;color:#ffd54f;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90vw}
+#tc{display:none;position:fixed;bottom:12px;left:10px;right:10px;justify-content:space-between;z-index:3;pointer-events:none}
+#tc.show{display:flex}.tb{pointer-events:auto;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.2);color:#fff;font-size:22px;margin:0 4px;touch-action:none}
+@media(pointer:coarse){#tc{display:flex}}
+.ov{position:fixed;inset:0;display:none;background:rgba(10,5,20,.78);z-index:6;overflow:auto;padding:64px 10px 10px}
+.card{margin:auto;background:#1d1430;border:2px solid #ffca28;border-radius:20px;padding:18px 24px;text-align:center;max-width:540px;width:100%}
+.card h1{font-size:27px;color:#ffca28}.card h2{font-size:22px;margin-bottom:6px}.card p{margin:6px 0;color:#cbbbe6;font-size:13px;line-height:1.6}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="hud">
+  <button class="btn" id="home">🏠 ទំព័រដើម (Home)</button>
+  <div class="chip"><small>ចម្ងាយ / ពិន្ទុ (Distance / Score)</small><b id="sc">0 m / 0</b></div>
+  <div class="chip"><small>កាក់ (Coins)</small><b id="cn">🪙 0</b></div>
+  <div class="chip"><small>ត្បូង (Gems)</small><b id="gm">💎 0</b></div>
+  <button class="btn alt" id="tilt">📱 ផ្អៀងទូរសព្ទ៖ បិទ</button>
+  <button class="btn alt" id="mu">🔊</button>
+</div>
+<div id="pw"></div><div id="mf"><i>🪞 ក្រោយ (Rear)</i></div><div id="vg"></div><div id="toast"></div>
+<div id="tc"><div><button class="tb" data-k="L">◀</button><button class="tb" data-k="R">▶</button></div><div><button class="tb" data-k="J">⬆</button><button class="tb" data-k="S">⬇</button></div></div>
+
+<div class="ov" id="menu" style="display:block"><div class="card">
+  <h1>🏛️ KPC Temple 3D Runner</h1>
+  <p>រត់គេចពីសត្វយក្សនៅក្នុងប្រាសាទបុរាណ<br>(Escape the giant temple beast!)</p>
+  <div class="row"><div class="chip"><small>កាក់ (Coins)</small><b id="mcn">0</b></div><div class="chip"><small>ត្បូង (Gems)</small><b id="mgm">0</b></div><div class="chip"><small>ចម្ងាយល្អបំផុត (Best)</small><b id="mbs">0 m</b></div></div>
+  <div class="row"><button class="btn go" id="start">▶ ចាប់ផ្តើមរត់ (Start Run)</button><button class="btn alt go" id="shopb">🛠️ ហាង (Shop)</button></div>
+  <p>← → / A D បត់ (Steer) • ↑ W Space លោត (Jump) • ↓ S រអិល (Slide) • Esc ទំព័រដើម<br>ទូរសព្ទ៖ អូសនៅលើអេក្រង់ ឬ ផ្អៀងទូរសព្ទ (Swipe or Tilt)</p>
+</div></div>
+
+<div class="ov" id="shop"><div class="card" id="shopc"></div></div>
+
+<div class="ov" id="over"><div class="card">
+  <h2>😱 សត្វយក្សចាប់បានហើយ! (Caught!)</h2>
+  <p style="font-size:17px">ចម្ងាយ (Distance): <b id="od">0</b> m • ពិន្ទុ (Score): <b id="os">0</b><br>កាក់ (Coins): <b id="oc">0</b> • ត្បូង (Gems): <b id="og">0</b></p>
+  <h2 style="margin-top:8px">បន្តជីវិត? (Continue / Revive?)</h2>
+  <div class="row"><button class="btn go" id="rev">💎 បន្តជីវិត (Revive) −1</button></div>
+  <div class="row"><button class="btn alt" id="again">↻ លេងម្តងទៀត (Play Again)</button><button class="btn alt" id="ohome">🏠 ទំព័រដើម (Home)</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.random()*a.length|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v)),show=(i,v)=>$(i).style.display=v?'block':'none';
+if(!window.THREE){$('menu').querySelector('.card').innerHTML='<h1>⚠️</h1><p>មិនអាចផ្ទុក Three.js បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។<br>(Could not load Three.js from the CDN.)</p>';return;}
+
+/* ---------- saved data (safe if localStorage is blocked) ---------- */
+const D=Object.assign({coins:0,gems:1,best:0,mag:0,bst:0},(()=>{try{return JSON.parse(localStorage.getItem('kpcTemple'))||{}}catch(e){return {}}})());
+const save=()=>{try{localStorage.setItem('kpcTemple',JSON.stringify(D))}catch(e){}};
+
+/* ---------- audio (all wrapped in try/catch) ---------- */
+let ac,mute=false;
+function tone(f,d,t='square',v=.08,f2){try{if(mute)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);
+  g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d);}catch(e){}}
+const S={coin:()=>{tone(988,.07,'square',.06);setTimeout(()=>tone(1319,.1,'square',.06),60)},gem:()=>[660,880,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.12),i*60)),
+  jump:()=>tone(280,.22,'sine',.18,700),slide:()=>tone(500,.2,'sawtooth',.06,140),step:()=>tone(90,.06,'sine',.07),
+  roar:()=>{tone(120,.8,'sawtooth',.25,40);tone(85,.8,'square',.14,30)},crash:()=>tone(160,.4,'sawtooth',.2,40),
+  power:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.12),i*70)),click:()=>tone(500,.05,'square',.05)};
+
+/* ---------- renderer & scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.autoClear=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));document.body.prepend(renderer.domElement);
+const cv=renderer.domElement,scene=new THREE.Scene();
+scene.background=new THREE.Color(0x6d5b8a);scene.fog=new THREE.Fog(0x8e7fa8,26,150);
+const camera=new THREE.PerspectiveCamera(66,1,.1,400),mcam=new THREE.PerspectiveCamera(60,2,.1,200);
+scene.add(new THREE.HemisphereLight(0xffd9b0,0x403060,.95));
+const dl=new THREE.DirectionalLight(0xffc890,.55);dl.position.set(-6,12,6);scene.add(dl);
+const plight=new THREE.PointLight(0xffa040,1.3,16);scene.add(plight);
+let W,H,mfW,mfH,mfTop;
+function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();
+  mfW=Math.round(Math.min(230,W*.36));mfH=Math.round(mfW*.5);mfTop=$('hud').offsetHeight+8;mcam.aspect=mfW/mfH;mcam.updateProjectionMatrix();
+  const f=$('mf').style;f.width=mfW+'px';f.height=mfH+'px';f.top=mfTop+'px';f.right='8px';$('pw').style.top=(mfTop-2)+'px';}
+addEventListener('resize',resize);
+
+const gc={},mc={},bc={};
+const M=c=>mc[c]||(mc[c]=new THREE.MeshLambertMaterial({color:c})),BM=c=>bc[c]||(bc[c]=new THREE.MeshBasicMaterial({color:c}));
+function mesh(k,mk,m,x=0,y=0,z=0,p){const o=new THREE.Mesh(gc[k]||(gc[k]=mk()),m);o.position.set(x,y,z);if(p)p.add(o);return o;}
+const box=(w,h,d,c,x,y,z,p,b)=>mesh('b'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d),b?BM(c):M(c),x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,p,s=8,bs)=>mesh('c'+a+','+b+','+h+','+s,()=>new THREE.CylinderGeometry(a,b,h,s),bs?BM(c):M(c),x,y,z,p);
+
+/* ---------- environment: bridge, torches, cliffs, mist ---------- */
+const sun=new THREE.Mesh(new THREE.SphereGeometry(20,16,12),new THREE.MeshBasicMaterial({color:0xffb347,fog:false}));sun.position.set(-70,38,-330);scene.add(sun);
+box(500,1,800,0x241c33,0,-45,-300);
+for(const y of[-5,-14]){const m=new THREE.Mesh(new THREE.PlaneGeometry(400,800),new THREE.MeshBasicMaterial({color:0xe8dff5,transparent:true,opacity:.2}));m.rotation.x=-Math.PI/2;m.position.set(0,y,-300);scene.add(m);}
+const NSL=40,SL=6,slabs=[],stone=[0x8a8070,0x7d7466,0x6f675a];
+for(let i=0;i<NSL;i++){const g=new THREE.Group(),c=pick(stone);box(8,.5,6,c,0,-.25,0,g);box(8.1,.04,.12,0x2b2630,0,.02,2.95,g);
+  for(const s of[-1,1])box(.5,.7,6,pick(stone),s*3.9,.35,0,g);g.position.z=6-i*SL;scene.add(g);slabs.push(g);}
+const PN=12,PS=20,pils=[],flames=[];
+for(const s of[-1,1])for(let i=0;i<PN;i++){const g=new THREE.Group();box(1,3,1,0x6b6359,0,1.5,0,g);box(1.4,.3,1.4,0x85796a,0,3.15,0,g);
+  const f=cyl(0,.4,1,0xffa000,0,3.8,0,g,6,1);flames.push(f);g.position.set(s*4.7,0,-i*PS-(s>0?10:0));scene.add(g);pils.push(g);}
+const mts=[];
+for(const s of[-1,1])for(let i=0;i<14;i++){const g=new THREE.Group(),h=ri(40,80),r=ri(12,22);
+  cyl(0,r,h,pick([0x4a3f5c,0x5b4f66,0x3d3550]),s*ri(40,90),h/2-30,0,g,5);const w=ri(6,10),ch=ri(30,50);box(w,ch,36,0x5b4f66,s*(14+w/2),ch/2-30,0,g);
+  g.position.z=-i*36;g.userData.f=.8;scene.add(g);mts.push(g);}
+
+/* ---------- player (explorer) ---------- */
+const hero=new THREE.Group(),body=new THREE.Group();hero.add(body);scene.add(hero);
+box(.7,.8,.4,0x8d5b2e,0,1.1,0,body);const head=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),M(0xf1c27d));head.position.y=1.72;body.add(head);
+box(.9,.06,.9,0x5d4037,0,1.92,0,body);box(.5,.25,.5,0x6d4c2f,0,2.05,0,body);box(.5,.6,.25,0x2e7d32,0,1.15,.32,body);
+function limb(x,y,w,h,c,shoe){const p=new THREE.Group();p.position.set(x,y,0);body.add(p);box(w,h,.28,c,0,-h/2,0,p);if(shoe)box(w+.03,.12,.4,0x3e2723,0,-h,-.05,p);return p;}
+const legL=limb(-.18,.7,.25,.7,0x3e2f1f,1),legR=limb(.18,.7,.25,.7,0x3e2f1f,1),armL=limb(-.46,1.45,.18,.6,0x8d5b2e),armR=limb(.46,1.45,.18,.6,0x8d5b2e);
+const shield=new THREE.Mesh(new THREE.SphereGeometry(1.3,12,10),new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.28}));shield.position.y=1.1;shield.visible=false;hero.add(shield);
+
+/* ---------- the giant temple beast ---------- */
+const beast=new THREE.Group(),bb=new THREE.Group();beast.add(bb);
+box(3.4,3.6,2.6,0x3b3447,0,3.4,0,bb);box(2.2,1.9,1.9,0x4a4258,0,5.8,-.6,bb);
+box(.45,.3,.1,0xff2a1a,-.55,6,-1.58,bb,1);box(.45,.3,.1,0xff2a1a,.55,6,-1.58,bb,1);box(1.6,.5,.4,0x120a18,0,5.1,-1.4,bb);
+for(let i=-2;i<3;i++)box(.2,.3,.1,0xf5f0e0,i*.3,5.3,-1.62,bb,1);
+for(const s of[-1,1])cyl(0,.35,1.4,0xd8cfb8,s*.9,7.1,-.5,bb,6);
+function bl(x,y,w,h,c){const p=new THREE.Group();p.position.set(x,y,0);bb.add(p);box(w,h,w,c,0,-h/2,0,p);box(w+.4,1,w+.4,0x2a2236,0,-h,0,p);return p;}
+const bArmL=bl(-2.3,5,1,3.2,0x3b3447),bArmR=bl(2.3,5,1,3.2,0x3b3447),bLegL=bl(-1,2,1,2.2,0x2f293b),bLegR=bl(1,2,1,2.2,0x2f293b);
+beast.scale.setScalar(1.3);scene.add(beast);
+
+/* speed / wind streaks */
+const wmat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}),winds=[];
+for(let i=0;i<32;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,4),wmat);m.position.set(rnd(-5,5),rnd(.4,4.5),rnd(-40,6));scene.add(m);winds.push(m);}
+
+/* ---------- game state ---------- */
+const LN=[-2.4,0,2.4],G=34,JV=13.5,GAP0=14;
+let state='menu',items=[],speed=16,dist=0,score=0,lane=1,runCoins=0,runGems=0,gap=GAP0,bz=GAP0,spawnDist=0,archDist=0,gemDist=0;
+let iv=0,stumbleT=0,magT=0,shdT=0,bstT=0,shake=0,lunge=0,runT=0,bT=0,slideT=0,slideAmt=0,tAbs=0,tt,lastStep=0,lastBStep=0,rate=0;
+const P={x:0,y:0,vy:0,gy:0};
+
+/* ---------- spawners ---------- */
+function add(m,t,x,z,o={}){m.position.set(x,o.y||0,z);scene.add(m);items.push({m,t,x,z,...o});}
+const coinG=new THREE.CylinderGeometry(.4,.4,.1,14).rotateX(Math.PI/2),coinM=new THREE.MeshLambertMaterial({color:0xffc400,emissive:0x996600});
+const gemG=new THREE.OctahedronGeometry(.55),gemM=new THREE.MeshLambertMaterial({color:0x33e6ff,emissive:0x0a8fb0});
+const coin=(x,y,z)=>add(new THREE.Mesh(coinG,coinM),'coin',x,z,{y});
+const coinLine=(l,n,z,y=1)=>{for(let i=0;i<n;i++)coin(LN[l],y,z-i*2);};
+const gemAt=(l,z)=>add(new THREE.Mesh(gemG,gemM),'gem',LN[l],z,{y:1.3});
+function low(l,z){const g=new THREE.Group();box(2.2,.8,.9,0x7d7466,0,.4,0,g);box(2.2,.15,.92,0x4caf50,0,.85,0,g);box(.2,.5,.2,0x5d4037,-.7,.9,0,g);box(.2,.4,.2,0x5d4037,.6,.9,.1,g);add(g,'low',LN[l],z,{hl:.5});
+  for(let i=0;i<5;i++)coin(LN[l],1+1.8*Math.sin(Math.PI*i/4),z+4-i*2);}   // coin arc over the jump
+function high(l,z){const g=new THREE.Group();box(.35,2.6,.35,0x6b6359,-1,1.3,0,g);box(.35,2.6,.35,0x6b6359,1,1.3,0,g);box(2.4,.7,.5,0x8a7f70,0,2,0,g);box(1.4,.15,.52,0x5dff9a,0,2,0,g,1);add(g,'high',LN[l],z,{hl:.35});}
+function blk(l,z){const g=new THREE.Group();box(1.8,3.2,1.2,0x5f5748,0,1.6,0,g);box(1,1,.1,0x9c8f7a,0,2.4,-.62,g);box(.3,.2,.1,0x33e6ff,-.25,2.5,-.7,g,1);box(.3,.2,.1,0x33e6ff,.25,2.5,-.7,g,1);add(g,'blk',LN[l],z,{hl:.7});}
+function power(l,z,k){const col={mag:0x3d7bff,shd:0xffffff,bst:0xff4a3a}[k],m=new THREE.Mesh(new THREE.IcosahedronGeometry(.55),new THREE.MeshLambertMaterial({color:col,emissive:col}));add(m,'pow',LN[l],z,{y:1.3,k});}
+function arch(z){const g=new THREE.Group(),fl=[];for(const s of[-1,1]){box(1.4,7.5,1.4,0x6b6359,s*4.6,3.75,0,g);box(1.8,.4,1.8,0x85796a,s*4.6,.2,0,g);fl.push(cyl(0,.45,1.2,0xffa000,s*3.7,3.4,0,g,6,1));}
+  box(11,1.6,1.8,0x756b5b,0,7.2,0,g);box(8,1,1.4,0x8a7f70,0,8.5,0,g);for(let i=-3;i<4;i++)box(.5,.4,.1,0x5dff9a,i*1.3,7.2,.95,g,1);
+  add(g,'deco',0,z,{fl});}
+function spawnRow(z){
+  const free=ri(0,2),oth=[0,1,2].filter(l=>l!==free),r=Math.random();
+  if(dist<40||r<.18)coinLine(free,8,z);
+  else if(r<.42){oth.forEach(l=>Math.random()<.8&&low(l,z));coinLine(free,5,z);}
+  else if(r<.62){oth.forEach(l=>Math.random()<.75&&high(l,z));coinLine(free,5,z);}
+  else if(r<.8){oth.forEach(l=>Math.random()<.7&&blk(l,z));coinLine(free,5,z);}
+  else if(r<.9){low(oth[0],z);high(oth[1],z);coinLine(free,5,z);}
+  else{power(free,z,pick(['mag','shd','bst']));coinLine(free,4,z-4);}
+  return rnd(18,28);
+}
+
+/* ---------- toast / flow ---------- */
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1500);}
+function reset(){
+  items.forEach(i=>scene.remove(i.m));items=[];dist=0;score=0;lane=1;runCoins=runGems=0;gap=bz=GAP0;iv=stumbleT=magT=shdT=bstT=shake=lunge=slideT=slideAmt=rate=0;
+  P.x=0;P.y=0;P.vy=0;P.gy=0;speed=16;body.rotation.set(0,0,0);shield.visible=false;
+  arch(-90);archDist=260;gemDist=rnd(400,700);coinLine(1,6,-45);spawnDist=Math.max(0,spawnRow(-70)-40);
+}
+function start(){reset();state='play';['menu','shop','over'].forEach(i=>show(i,0));}
+function endRun(){const d=Math.floor(dist);if(d>D.best)D.best=d;save();}
+function goHome(){if(state==='play'||state==='dead')endRun();reset();state='menu';show('over',0);show('shop',0);show('menu',1);$('mcn').textContent=D.coins;$('mgm').textContent=D.gems;$('mbs').textContent=D.best+' m';}
+function caught(){state='dead';endRun();shake=1;lunge=1;S.roar();
+  $('od').textContent=Math.floor(dist);$('os').textContent=score;$('oc').textContent=runCoins;$('og').textContent=runGems;
+  $('rev').disabled=D.gems<1;$('rev').textContent=D.gems>=1?'💎 បន្តជីវិត (Revive) −1 (មាន '+D.gems+')':'💎 គ្មានត្បូង (No gems)';
+  setTimeout(()=>{if(state==='dead')show('over',1)},700);}
+function revive(){if(D.gems<1||state!=='dead')return;D.gems--;save();gap=bz=16;iv=3;stumbleT=0;shake=.8;S.power();S.roar();
+  items=items.filter(i=>{const k=i.t==='coin'||i.t==='gem'||i.t==='pow'||i.t==='deco'||i.z<-40;if(!k)scene.remove(i.m);return k;});
+  state='play';show('over',0);toast('💎 បន្តជីវិត! (Revived!)');}
+function hit(amt){
+  if(shdT>0){shdT=0;iv=1;S.crash();toast('🛡️ ខែការពារ! (Shield!)');return;}
+  gap-=amt;stumbleT=1;iv=1.3;shake=.6;lunge=1;S.crash();S.roar();if(gap<=2.4)caught();
+}
+
+/* ---------- controls ---------- */
+const grounded=()=>P.y<=P.gy+.05;
+function setLane(d){if(state!=='play')return;const n=cl(lane+d,0,2);if(n!==lane){lane=n;S.step();}}
+function jump(){if(state!=='play'||!grounded())return;P.vy=JV*1.0;slideT=0;S.jump();}
+function slide(){if(state!=='play')return;if(grounded()){slideT=.7;S.slide();}else P.vy=-22;}
+addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a')setLane(-1);else if(k==='arrowright'||k==='d')setLane(1);
+  else if(k==='arrowup'||k==='w'||k===' ')jump();else if(k==='arrowdown'||k==='s')slide();else if(k==='escape')goHome();
+  if(k.startsWith('arrow')||k===' ')e.preventDefault();});
+/* touch / mouse swipe (no page scrolling) */
+let sp=null,moved=false;
+cv.addEventListener('pointerdown',e=>{sp={x:e.clientX,y:e.clientY};moved=false;try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+cv.addEventListener('pointermove',e=>{if(!sp)return;const dx=e.clientX-sp.x,dy=e.clientY-sp.y;if(Math.max(Math.abs(dx),Math.abs(dy))<28)return;moved=true;
+  if(Math.abs(dx)>Math.abs(dy))setLane(dx>0?1:-1);else dy<0?jump():slide();sp={x:e.clientX,y:e.clientY};});
+const endSw=()=>{if(sp&&!moved)jump();sp=null;};cv.addEventListener('pointerup',endSw);cv.addEventListener('pointercancel',()=>sp=null);
+cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.querySelectorAll('.tb').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();({L:()=>setLane(-1),R:()=>setLane(1),J:jump,S:slide})[b.dataset.k]();}));
+addEventListener('touchstart',()=>$('tc').classList.add('show'),{once:true,passive:true});
+/* device tilt steering (On/Off, with permission + graceful fallback) */
+let tiltOn=false,tiltArm=true,oriBound=false;
+function onOri(e){if(!tiltOn||state!=='play')return;const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;let g=e.gamma||0;
+  if(a===90)g=e.beta||0;else if(a===270||a===-90)g=-(e.beta||0);else if(a===180)g=-g;
+  if(tiltArm){if(g<-14){setLane(-1);tiltArm=false;}else if(g>14){setLane(1);tiltArm=false;}}else if(Math.abs(g)<7)tiltArm=true;}
+const tiltUI=()=>{$('tilt').textContent='📱 ផ្អៀងទូរសព្ទ៖ '+(tiltOn?'បើក':'បិទ');$('tilt').classList.toggle('on',tiltOn);};
+$('tilt').onclick=async()=>{
+  if(tiltOn){tiltOn=false;tiltUI();return;}
+  if(!('DeviceOrientationEvent' in window)){toast('ឧបករណ៍នេះមិនគាំទ្រការផ្អៀង (Tilt unsupported)');return;}
+  try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){toast('មិនទទួលបានសិទ្ធិ (Permission denied)');return;}}
+    if(!oriBound){addEventListener('deviceorientation',onOri);oriBound=true;}tiltOn=true;tiltUI();toast('📱 ផ្អៀងទៅឆ្វេង/ស្តាំដើម្បីបត់ (Tilt to steer)');}
+  catch(e){toast('មិនអាចបើកការផ្អៀងបាន (Tilt unavailable)');}};
+
+/* ---------- main update ---------- */
+function update(dt){
+  const bst=bstT>0;speed=Math.min(16+dist*.004,38)*(bst?1.5:1)*(stumbleT>0?.75:1);
+  const dz=speed*dt;dist+=dz;score=Math.floor(dist*.5)+runCoins*10+runGems*100;
+  scroll(dz);
+  if((spawnDist-=dz)<=0)spawnDist=spawnRow(-190);
+  if((archDist-=dz)<=0){arch(-200);archDist=300;}
+  if((gemDist-=dz)<=0){gemAt(ri(0,2),-210);gemDist=rnd(500,900);}
+  magT=Math.max(0,magT-dt);shdT=Math.max(0,shdT-dt);bstT=Math.max(0,bstT-dt);iv=Math.max(0,iv-dt);stumbleT=Math.max(0,stumbleT-dt);slideT=Math.max(0,slideT-dt);
+  shield.visible=shdT>0;
+  // beast chase: falls back when running clean / boosting
+  gap=Math.min(GAP0,gap+(bst?5:(stumbleT>0?0:1.1))*dt);
+  P.x+=(LN[lane]-P.x)*Math.min(1,dt*14);
+
+  let gy=0,top=P.y+(slideT>0?.9:1.8);
+  for(const it of items){
+    it.z+=dz;it.m.position.z=it.z;
+    if(it.t==='coin'||it.t==='gem'||it.t==='pow'){
+      it.m.rotation.y+=dt*5;
+      if(it.t==='coin'&&magT>0&&it.z>-14&&it.z<3){const k=Math.min(1,dt*9);it.x+=(P.x-it.x)*k;it.m.position.y+=(P.y+.9-it.m.position.y)*k;it.z+=(0-it.z)*Math.min(1,dt*5);}
+      it.m.position.x=it.x;
+      if(!it.dead&&Math.abs(it.z)<1.3&&Math.abs(it.x-P.x)<1.1&&Math.abs(it.m.position.y-(P.y+.9))<1.4){
+        it.dead=1;
+        if(it.t==='coin'){D.coins++;runCoins++;S.coin();}
+        else if(it.t==='gem'){D.gems++;runGems++;S.gem();toast('💎 +1 ត្បូង (Gem)');}
+        else{S.power();if(it.k==='mag'){magT=8+2*D.mag;toast('🧲 ឆក់កាក់ (Magnet)!');}else if(it.k==='shd'){shdT=12;toast('🛡️ ខែការពារ (Shield)!');}else{bstT=5+1.5*D.bst;shake=.4;toast('🚀 ជំរុញល្បឿន (Boost)!');}}
+      }
+    }else if(it.t==='deco'){it.fl.forEach((f,i)=>f.scale.y=1+.3*Math.sin(tAbs*20+i));}
+    else if(Math.abs(it.z)<it.hl+.35&&Math.abs(it.x-P.x)<1.15){
+      let h=0;
+      if(it.t==='low')h=P.y<.7;else if(it.t==='high')h=P.y<2.35&&top>1.6;else h=true;
+      if(h){if(bst){it.dead=1;shake=.4;}else if(iv<=0){it.dead=1;hit(it.t==='blk'?9:6);if(state!=='play')return;}}
+    }
+  }
+  items=items.filter(i=>{const k=i.z<10&&!i.dead;if(!k)scene.remove(i.m);return k;});
+  P.gy=gy;P.vy-=G*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;P.vy=0;}
+
+  // beast approach rumble
+  const danger=cl((10-gap)/8,0,1);if(danger>0&&tAbs-lastBStep>.35-danger*.12){lastBStep=tAbs;tone(55,.12,'sine',.08+danger*.2);}
+  if(grounded()&&runT-lastStep>Math.PI){lastStep=runT;S.step();}
+  hud();
+}
+function scroll(d){
+  slabs.forEach(s=>{s.position.z+=d;if(s.position.z>12)s.position.z-=NSL*SL;});
+  pils.forEach(p=>{p.position.z+=d;if(p.position.z>20)p.position.z-=PN*PS;});
+  mts.forEach(m=>{m.position.z+=d*m.userData.f;if(m.position.z>40)m.position.z-=14*36;});
+}
+function hud(){
+  $('sc').textContent=Math.floor(dist)+' m / '+score;$('cn').textContent='🪙 '+runCoins;$('gm').textContent='💎 '+D.gems;
+  $('pw').textContent=(magT>0?'🧲 '+Math.ceil(magT)+'s  ':'')+(shdT>0?'🛡️ '+Math.ceil(shdT)+'s  ':'')+(bstT>0?'🚀 '+Math.ceil(bstT)+'s':'');
+}
+function animate(dt,spd){
+  runT+=dt*spd*.55;const air=P.y>P.gy+.05,sw=air?.4:Math.sin(runT)*.95;
+  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*.9;armR.rotation.x=sw*.9;
+  slideAmt+=((slideT>0?1.15:0)-slideAmt)*Math.min(1,dt*18);body.rotation.x=slideAmt;
+  hero.position.set(P.x,P.y,0);hero.rotation.z=(P.x-LN[lane])*-.12;hero.visible=iv<=0||Math.floor(iv*12)%2===0;
+  // beast stride + lunge
+  bT+=dt*(6+spd*.15);lunge=Math.max(0,lunge-dt*1.2);
+  const s=Math.sin(bT);bArmL.rotation.x=s*.9;bArmR.rotation.x=-s*.9;bLegL.rotation.x=-s*.8;bLegR.rotation.x=s*.8;bb.position.y=Math.abs(s)*.4;
+  bz+=(gap+Math.sin(tAbs*2)*.6-bz)*Math.min(1,dt*(lunge>0?9:3));
+  beast.position.set(beast.position.x+(P.x-beast.position.x)*Math.min(1,dt*2),0,bz);beast.scale.setScalar(1.3*(1+lunge*.12));
+  plight.position.set(P.x,3.2,3);
+  // wind streaks grow with speed
+  wmat.opacity=cl((spd-20)/18,0,.55);winds.forEach(m=>{m.position.z+=spd*2.4*dt;if(m.position.z>6){m.position.z=-40;m.position.x=rnd(-5,5);m.position.y=rnd(.4,4.5);}});
+  flames.forEach((f,i)=>f.scale.y=1+.3*Math.sin(tAbs*18+i));
+}
+
+/* ---------- loop & render ---------- */
+let last=performance.now();
+function frame(t){
+  requestAnimationFrame(frame);const dt=Math.min((t-last)/1000,.05);last=t;tAbs+=dt;
+  if(state==='play')update(dt);else if(state==='menu')scroll(10*dt);
+  animate(dt,state==='menu'?12:speed);
+  shake=Math.max(0,shake-dt*1.5);
+  const k=Math.min(1,dt*6),bo=state==='play'&&bstT>0;
+  camera.fov+=((bo?82:66)-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();
+  camera.position.x+=(P.x*.6-camera.position.x)*k;camera.position.y=3.5+rnd(-1,1)*shake*.35;camera.position.z=6.5;
+  camera.position.x+=rnd(-1,1)*shake*.35;camera.lookAt(P.x*.4,1.4,-10);camera.rotateZ((LN[lane]-P.x)*.02+(bo?Math.sin(tAbs*12)*.01:0)+rnd(-1,1)*shake*.02);
+  $('vg').style.opacity=state==='play'?cl((10-gap)/8,0,1):0;
+  renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.clear();renderer.render(scene,camera);
+  if(state!=='menu'){ // rear-view mirror shows the beast chasing
+    const x=W-mfW-8,y=H-mfTop-mfH;renderer.setScissorTest(true);renderer.setViewport(x,y,mfW,mfH);renderer.setScissor(x,y,mfW,mfH);renderer.clearDepth();
+    mcam.position.set(P.x,2.4,1.5);mcam.lookAt(P.x*.6,3.4,20);renderer.render(scene,mcam);renderer.setScissorTest(false);}
+  $('mf').style.display=state==='menu'?'none':'block';
+}
+
+/* ---------- shop ---------- */
+function renderShop(){
+  const up=(k,n,base)=>'<button class="btn alt" data-u="'+k+'" '+(D[k]>=5?'disabled':'')+'>'+n+' Lv '+D[k]+'/5<br><small>'+(D[k]>=5?'ខ្ពស់បំផុត (MAX)':'🪙 '+base*(D[k]+1))+'</small></button>';
+  $('shopc').innerHTML='<h2>🛠️ ហាង (Shop)</h2><div class="chip" style="display:inline-block"><small>កាក់ (Coins)</small><b>🪙 '+D.coins+'</b></div> <div class="chip" style="display:inline-block"><small>ត្បូង (Gems)</small><b>💎 '+D.gems+'</b></div>'+
+  '<div class="row"><button class="btn" data-g="1">💎 ទិញត្បូង 1 (Buy Gem)<br><small>🪙 100</small></button>'+up('mag','🧲 រយៈពេលឆក់កាក់ (Magnet)',150)+up('bst','🚀 រយៈពេលជំរុញល្បឿន (Boost)',150)+'</div>'+
+  '<div class="row"><button class="btn alt" id="shc">បិទ (Close)</button></div>';
+}
+$('shopc').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='shc'){show('shop',0);show('menu',1);$('mcn').textContent=D.coins;$('mgm').textContent=D.gems;return;}
+  if(b.dataset.g){if(D.coins>=100){D.coins-=100;D.gems++;S.power();}else toast('កាក់មិនគ្រប់ (Not enough coins)');}
+  else if(b.dataset.u){const k=b.dataset.u,c=150*(D[k]+1);if(D[k]<5){if(D.coins>=c){D.coins-=c;D[k]++;S.power();}else toast('កាក់មិនគ្រប់ (Not enough coins)');}}
+  save();renderShop();};
+
+$('start').onclick=start;$('again').onclick=start;$('rev').onclick=revive;$('home').onclick=goHome;$('ohome').onclick=goHome;
+$('shopb').onclick=()=>{show('menu',0);renderShop();show('shop',1);};
+$('mu').onclick=()=>{mute=!mute;$('mu').textContent=mute?'🔇':'🔊';};
+document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
+
+/* ---------- boot ---------- */
+resize();reset();goHome();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
